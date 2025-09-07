@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title>quizzer v3</title>
+  <link rel="stylesheet" href="./style.css">
+
+</head>
+<body>
+<!-- partial:index.partial.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Daily 10-Word Quiz</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Material Symbols Outlined -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="app.css">
+  <meta name="theme-color" content="#6366f1">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="row">
+        <div class="brand">
+          <span class="mark"></span>
+          Daily 10-Word Quiz
+        </div>
+
+        <!-- Mode toggle -->
+        <div class="seg" role="tablist" aria-label="Quiz Mode">
+          <button id="modeMcq" role="tab" aria-pressed="true">MCQ</button>
+          <button id="modeType" role="tab" aria-pressed="false">Type</button>
+        </div>
+
+        <div class="date" id="dateLabel"></div>
+
+        <!-- optional data-source button (kept) -->
+        <button class="btn ghost icon-btn small" id="dataBtn" title="Set data source">
+          <span class="material-symbols-outlined">table</span>
+        </button>
+      </div>
+      <div class="accent-bar"></div>
+    </header>
+
+    <!-- Progress (clickable pills) -->
+    <div class="progress" id="progress" aria-label="Progress"></div>
+
+    <!-- Quiz Card -->
+    <main class="card" id="card" aria-live="polite">
+      <div class="card-body" id="cardBody">
+        <div class="prompt" id="prompt">Loading…</div>
+
+        <!-- Multiple Choice -->
+        <div class="choices" id="choices" aria-label="Choices"></div>
+
+        <!-- Type-to-answer (shown only in Type mode) -->
+        <div class="typewrap" id="typewrap" hidden>
+          <input id="typed" type="text" placeholder="Type your answer" autocomplete="off" inputmode="text" />
+          <button class="btn" id="check" title="Check">
+            <span class="material-symbols-outlined">check</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions">
+        <button class="btn ghost icon-btn" id="hintBtn" title="Hint">
+          <span class="material-symbols-outlined">lightbulb</span>
+          <span class="btn-label">Hint</span>
+        </button>
+
+        <button class="btn ghost icon-btn" id="clearDay" title="Clear answers for today">
+          <span class="material-symbols-outlined">delete_sweep</span>
+          <span class="btn-label">Clear</span>
+        </button>
+
+        <button class="btn ghost icon-btn" id="swapToggle" title="Swap sides (prompt/answer)" aria-pressed="false">
+          <span class="material-symbols-outlined">swap_horiz</span>
+          <span class="btn-label">Swap</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- Result OVERLAY -->
+    <section class="result-overlay" id="resultOverlay" hidden aria-modal="true" role="dialog">
+      <div class="result-panel">
+        <button class="icon-close" id="closeOverlay" title="Close results">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+
+        <div class="score" id="score"></div>
+        <p id="summary"></p>
+
+        <div class="results-table" id="resultsTable">
+          <div class="rt-head">
+            <div>Word</div>
+            <div>Meaning</div>
+            <div>Selected</div>
+          </div>
+          <div class="rt-body" id="resultsList"></div>
+        </div>
+
+        <!-- NEW: submit block -->
+        <div class="field" style="max-width:420px;margin-top:.6rem;">
+          <label for="submitEmail">Email (for your record)</label>
+          <input id="submitEmail" type="email" placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div id="submitStatus" class="data-status" aria-live="polite"></div>
+
+        <div class="result-actions">
+          <button class="btn" id="submitResults">
+            <span class="material-symbols-outlined">send</span>
+            <span class="btn-label">Submit results</span>
+          </button>
+
+          <button class="btn outline" id="retry">
+            <span class="material-symbols-outlined">replay</span>
+            <span class="btn-label">Retry today</span>
+          </button>
+          <button class="btn outline" id="shuffle">
+            <span class="material-symbols-outlined">shuffle</span>
+            <span class="btn-label">New 10 (demo)</span>
+          </button>
+        </div>
+
+        <p class="hint">Results submit to <strong>Sheet2</strong> of your Google Sheet.</p>
+      </div>
+    </section>
+
+    <!-- Data Source OVERLAY (optional) -->
+    <section class="result-overlay" id="dataOverlay" hidden aria-modal="true" role="dialog">
+      <div class="result-panel">
+        <button class="icon-close" id="closeDataOverlay" title="Close">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+
+        <h2 style="margin:.25rem 0 0;font-size:1.25rem;">Set Data Source</h2>
+        <p class="subtle">Paste your Google Sheet link (we’ll convert it to TSV automatically).</p>
+
+        <div class="field">
+          <label for="dataUrl">Google Sheet link or TSV export URL</label>
+          <input id="dataUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/…/edit#gid=0" />
+        </div>
+
+        <div id="dataStatus" class="data-status" aria-live="polite"></div>
+
+        <div class="result-actions">
+          <button class="btn" id="loadDataBtn">
+            <span class="material-symbols-outlined">download</span>
+            <span class="btn-label">Load</span>
+          </button>
+          <button class="btn outline" id="cancelDataBtn">
+            <span class="material-symbols-outlined">close</span>
+            <span class="btn-label">Cancel</span>
+          </button>
+        </div>
+
+        <p class="hint">Tip: Share your sheet to “Anyone with the link” or “Publish to the web” for easiest loading.</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
+<!-- partial -->
+  <script  src="./script.js"></script>
+
+</body>
+</html>
