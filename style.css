@@ -15,9 +15,9 @@
   --accent-2:#06b6d4;
   --accent-3:#f59e0b;
 
-  --ok:#22c55e;
-  --bad:#ef4444;
-  --fixed:#8b5cf6;
+  --ok:#22c55e;   /* GREEN  */
+  --bad:#ef4444;  /* RED    */
+  --fixed:#8b5cf6;/* PURPLE */
 
   --radius:16px;
   --radius-sm:14px;
@@ -39,25 +39,42 @@ body{
   -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
 }
 
-/* App shell */
-.app{max-width:520px;margin:0 auto;min-height:100svh;padding-bottom:env(safe-area-inset-bottom);display:flex;flex-direction:column;position:relative}
+/* App shell (use dynamic viewport height for mobile keyboards) */
+.app{
+  max-width:520px;
+  margin:0 auto;
+  min-height:var(--app-vh, 100dvh);
+  padding-bottom:env(safe-area-inset-bottom);
+  display:flex;flex-direction:column;position:relative;
+}
 
 /* Topbar */
 .topbar{position:sticky;top:0;z-index:5;background:#fff}
-.topbar .row{display:flex;align-items:center;gap:.55rem;padding:.85rem .95rem}
+.topbar .row{
+  display:grid;
+  grid-template-columns: auto 1fr auto auto; /* brand | center toggle | date | dataBtn */
+  align-items:center;
+  gap:.55rem;
+  padding:.85rem .95rem;
+}
 .brand{font-weight:800;letter-spacing:.2px;display:flex;align-items:center;gap:.55rem}
 .brand .mark{width:10px;height:10px;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
-.date{
-  margin-left:auto;color:var(--muted);font-weight:600;font-size:.9rem;
-  padding:.25rem .6rem;background:var(--surface-2);border-radius:999px;white-space:nowrap
-}
-.btn.small{padding:.5rem}
-.accent-bar{height:2px;background:linear-gradient(90deg,var(--accent),var(--accent-2),var(--accent-3))}
 
-/* Mode toggle */
-.seg{display:inline-flex;background:var(--surface-2);border-radius:999px;padding:.25rem}
+/* Centered toggle */
+.seg{justify-self:center;display:inline-flex;background:var(--surface-2);border-radius:999px;padding:.25rem}
 .seg button{appearance:none;border:0;background:transparent;color:var(--muted);padding:.45rem .8rem;border-radius:999px;font-weight:700}
 .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+
+/* Right side */
+.date{
+  color:var(--muted);font-weight:700;font-size:.8rem;
+  padding:.2rem .5rem;background:var(--surface-2);border-radius:999px;white-space:nowrap;
+  justify-self:end;
+}
+#dataBtn{justify-self:end}
+
+.btn.small{padding:.5rem}
+.accent-bar{height:2px;background:linear-gradient(90deg,var(--accent),var(--accent-2),var(--accent-3))}
 
 /* Progress — single row, responsive dots */
 .progress{display:grid;grid-template-columns:repeat(10, 1fr);gap:.6rem;padding:.6rem .95rem .2rem}
@@ -83,7 +100,8 @@ body{
   border:0;background:var(--surface);border-radius:18px;padding:0 1rem;
   font-weight:800;letter-spacing:.1px;font-size:1.05rem;
   display:flex;align-items:center;justify-content:center;text-align:center;
-  min-height:76px;aspect-ratio:1/1;transition:transform .06s ease, background .12s ease, box-shadow .12s ease, filter .12s ease
+  min-height:76px;aspect-ratio:1/1;transition:transform .06s ease, background .12s ease, box-shadow .12s ease, filter .12s ease;
+  overflow:hidden; /* prevent overlap onto neighbors */
 }
 .choice:hover{background:var(--surface-2)}
 .choice:active{transform:scale(.985)}
@@ -185,52 +203,77 @@ input:focus-visible {
 .icon-btn:disabled,
 .choice:disabled { cursor: inherit; }
 
-/* --- Blur/lock behavior in Type mode: blur ONLY the text, not the button --- */
-/* Ensure your choice markup wraps text in: <span class="label">…</span> */
+/* --- Choice label: autosize-friendly & safe overflow --- */
 .choice .label {
-  color: var(--ink-strong, #000);               /* hard black when not blurred */
-  transition: filter .18s ease, color .18s ease;
+  display:block;
+  max-width:100%;
+  max-height:100%;
+  line-height:1.2;
+  padding:.25rem 0;
+  white-space:normal;  /* allow multi-line if really needed */
+  color:var(--ink-strong, #000);
+  transition: filter .18s ease, color .18s ease, font-size .08s ease;
 }
 
-/* In Type mode before the correct answer: make MCQ tiles non-interactive */
-.choices.blurred .choice {
-  pointer-events: none;                         /* prevent clicks; keep layout/hover intact */
+/* During measurement, temporarily un-blur labels to get accurate metrics */
+.choices.measuring .choice .label { filter:none !important; }
+
+/* If we still can’t fit after shrink, allow breaking long words */
+.choice.tight .label {
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  hyphens:auto;
 }
 
-/* Blur only the label text */
-.choices.blurred .choice .label {
-  filter: blur(3px);
+/* Absolute fallback: clamp to 3 lines with ellipsis (WebKit/Chromium) */
+@supports (-webkit-line-clamp: 3) {
+  .choice.clamped .label {
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:3;
+    overflow:hidden;
+  }
 }
 
-/* When not blurred (MCQ mode or after correct in Type), restore crisp text */
-.choices:not(.blurred) .choice .label {
-  filter: none;
-}
-
-/* Safety: if a tile is marked chosen/correct while parent is still blurred,
-   keep its text crisp (JS also removes .blurred on correct). */
-.choices.blurred .choice.chosen.correct .label {
-  filter: none;
-  color: var(--ink-strong, #000);
-}
+/* --- Blur/lock behavior in Type mode: blur ONLY the text, not the button --- */
+.choice .label { color: var(--ink-strong, #000); }
+.choices.blurred .choice { pointer-events: none; }
+.choices.blurred .choice .label { filter: blur(3px); }
+.choices:not(.blurred) .choice .label { filter: none; }
+.choices.blurred .choice.chosen.correct .label { filter: none; color: var(--ink-strong, #000); }
 
 /* --- Shake animation for wrong attempts (MCQ & Type) --- */
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-8px); }
-  40% { transform: translateX(8px); }
-  60% { transform: translateX(-6px); }
-  80% { transform: translateX(6px); }
+@keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+.shake { animation: shake 0.32s ease; }
+
+/* ---------- Compact layout for Type mode on mobile (keyboard & no-keyboard) ---------- */
+.keyboard-open .card          { padding: .6rem .6rem .7rem; }
+.keyboard-open .card-body     { min-height: 0; }
+.keyboard-open .prompt        { font-size: 1.25rem; padding: .5rem .6rem; }
+.keyboard-open .typewrap      { max-width: none; margin: .25rem auto 0; }
+
+.keyboard-open .choices {
+  grid-template-columns: repeat(2, minmax(0,1fr)) !important;
+  gap: .5rem; padding-inline: 6px;
 }
-.shake {
-  animation: shake 0.32s ease;
+.keyboard-open .choice {
+  min-height: 44px; aspect-ratio: auto; padding: 0 .6rem;
 }
+.keyboard-open .chip { font-size: .85rem; padding: .25rem .5rem; }
 
+/* ---------- Kill sticky hover/active/focus on touch ---------- */
+button, .btn, .icon-btn, .choice { -webkit-tap-highlight-color: transparent; }
 
+/* Suppress visual focus on tiles only (keyboard focus OK elsewhere) */
+.choice:focus, .choice:focus-visible { outline: none; box-shadow: none; }
 
-/* Mobile optimizations: keep results + date on one line */
+/* When JS detects first touch, we add .no-hover to <html> */
+.no-hover .choice:hover { background: var(--surface); }
+.no-hover .choice:active { transform: none; }
+
+/* Mobile optimizations */
 @media (max-width:480px){
-  .date{font-size:.75rem;padding:.15rem .45rem}
+  .date{font-size:.72rem;padding:.12rem .4rem}
   .results-table{font-size:.9rem}
   .rt-head>div{padding:.5rem .5rem}
   .rt-row>div{padding:.5rem .5rem}
