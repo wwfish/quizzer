@@ -1,6 +1,6 @@
-/* ------------------------------------------------------------------
+/* -------------
    Modern Flat Theme — complete stylesheet (TSV import + mobile tweaks)
-------------------------------------------------------------------- */
+---------------------------------------------------------------- */
 
 :root{
   --bg:#f6f7fb;
@@ -128,7 +128,7 @@ body{
 .btn:active{transform:translateY(1px)}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .ghost{background:var(--surface-2);color:var(--ink);border:0}
-.outline{background:#fff;color:var(--ink);border:0}
+.outline{background:var(--surface-2);color:var(--ink);border:0}
 .icon-btn .material-symbols-outlined{font-size:20px;line-height:1}
 #hintBtn .material-symbols-outlined{color:var(--accent-2)}
 #swapToggle .material-symbols-outlined{color:var(--accent-3)}
